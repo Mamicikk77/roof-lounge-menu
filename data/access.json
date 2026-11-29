@@ -1,0 +1,20 @@
+{
+ "v": 1,
+ "repo": "Mamicikk77/roof-lounge-menu",
+ "token": {
+  "iv": "8gUioIRXYUQ4Co23",
+  "ct": "g10fMLTc5hptEA7j5ncgtLQjuR+AU8Nnn18SgTD8s+zBVZL6+WRtm5BUEmzjZbXz2ibN7fefhunvo8FZdPplokkCe02+avl81YePxt8oJ/Fkdksw5FIEDvbpl4zyb3QisaqYTeY1RWKv9ucMSw=="
+ },
+ "users": [
+  {
+   "username": "ilayda",
+   "name": "İlayda",
+   "role": "owner",
+   "salt": "3pTiLs4dUCKolZM+gZ/ppg==",
+   "key": {
+    "iv": "zMsCFZeSvP8tPSwG",
+    "ct": "aPqQJQsYHAkdKQfp2IFAgwEcoWeX51L+8exIukEaysBRnJqeIQ0fOxszIE+zYAyq"
+   }
+  }
+ ]
+}
