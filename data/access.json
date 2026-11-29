@@ -5,5 +5,16 @@
   "iv": "LFMxjhmrzELOZqNB",
   "ct": "5PJ2aF0hQc3c106HAo/Bo9gAPRrqfeiCK7Rf+5HTdwi8CWk7F9+VSk1VzzC3W9anENS7suu7/yQSOyIO8278BhRL7nwdS0CszUOZCUE9hK5BMMLlxelOI+0myMeCQBOBEcq9Y8Lv2Faq4iCcKg=="
  },
- "users": []
+ "users": [
+  {
+   "username": "ilayda",
+   "name": "İlayda",
+   "role": "owner",
+   "salt": "2FNZ76HL2VcIJZC2s+E+EA==",
+   "key": {
+    "iv": "asXdsQf9MCIrYbCy",
+    "ct": "keaFKEbPrRPgAC3JOL0Ju3PEjBBPrgRJpH9C53FxSFB0aMPTY3rcB2HNYbAIje8j"
+   }
+  }
+ ]
 }
