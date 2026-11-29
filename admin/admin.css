@@ -193,3 +193,6 @@ h1 { font-family: var(--serif); font-weight: 500; font-size: 34px; line-height: 
 .mode-switch { display: block; margin: 14px auto 0; background: none; border: 0; color: var(--muted); font-size: 12.5px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .mode-switch:hover { color: var(--gold-2); }
 .urow .pill { margin-left: 6px; }
+
+.showpw { display: flex; align-items: center; gap: 8px; margin-top: -4px; font-weight: 500; cursor: pointer; text-align: left; }
+.showpw input { accent-color: var(--gold); width: 15px; height: 15px; margin: 0; }

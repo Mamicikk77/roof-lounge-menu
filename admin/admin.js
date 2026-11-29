@@ -121,6 +121,7 @@
     $('#loginErr').textContent = '';
   }
   $('#modeSwitch').addEventListener('click', () => setMode(!tokenMode));
+  $('#showPw').addEventListener('change', e => { $('#loginForm').elements.password.type = e.target.checked ? 'text' : 'password'; });
   function showLogin(msg) {
     $('#app').hidden = true; $('#login').hidden = false;
     const f = $('#loginForm'); f.elements.repo.value = f.elements.repo.value || guessRepo();

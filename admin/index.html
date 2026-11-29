@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=4">
+<link rel="stylesheet" href="admin.css?v=5">
 </head>
 <body>
 
@@ -21,6 +21,7 @@
     <div id="pwMode">
       <label>Kullanıcı adı<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label>Şifre<input name="password" type="password" autocomplete="current-password"></label>
+      <label class="showpw"><input type="checkbox" id="showPw"> Şifreyi göster</label>
     </div>
     <div id="tokenMode" hidden>
       <label>GitHub erişim anahtarı (token)<input name="token" type="password" autocomplete="off" placeholder="github_pat_…"></label>
@@ -282,6 +283,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="../assets/shared.js?v=3"></script>
-<script src="admin.js?v=4"></script>
+<script src="admin.js?v=5"></script>
 </body>
 </html>
