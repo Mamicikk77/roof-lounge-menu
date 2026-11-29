@@ -1,6 +1,6 @@
-# Roof Lounge Cafe Alanya — QR Menü
+﻿# Roof Lounge Cafe Alanya — QR Menü
 
-**Canlı site:** https://mamicikk77.github.io/roof-lounge-menu/
+**Canlı site:** https://rooflounge.cafe/
 
 - `index.html` — karşılama ekranı (arka planda Roof genel videosu, **Menüyü Görüntüle**, WhatsApp / Wi-Fi / Instagram / Konum) → **Menüyü Görüntüle** ile üç dikey menü paneli açılır: **Bar**, **Mutfak**, **Nargile** (her biri kendi videosuyla)
 - `menu.html?s=bar|kitchen|hookah` — seçilen menü: üstte bölüm videosu, 3 dilli ürün listesi (TR / EN / RU), fiyat, ortalama kalori, porsiyon, 14 AB alerjeni, etiketler, arama ve alerjen filtresi

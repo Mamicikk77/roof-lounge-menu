@@ -1,4 +1,4 @@
-// Roof Lounge menü paneli — GitHub Pages üzerinde çalışır.
+﻿// Roof Lounge menü paneli — GitHub Pages üzerinde çalışır.
 // Değişiklikler tarayıcıda birikir, "Yayınla" ile data/menu.json GitHub deposuna kaydedilir.
 // Fotoğraflar seçildiği anda uploads/ klasörüne yüklenir.
 (() => {
@@ -68,7 +68,7 @@
   /* ---------- Giriş ---------- */
   function guessRepo() {
     const h = location.hostname;
-    if (!h.endsWith('.github.io')) return '';
+    if (!h.endsWith('.github.io')) return 'Mamicikk77/roof-lounge-menu';
     const owner = h.split('.')[0], first = location.pathname.split('/').filter(Boolean)[0];
     return first && first !== 'admin' ? `${owner}/${first}` : `${owner}/${h}`;
   }
