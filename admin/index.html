@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="admin.css?v=3">
 </head>
 <body>
 
@@ -151,6 +151,13 @@
       </form>
 
       <div class="card">
+        <h2>Videolar</h2>
+        <p class="muted">Karşılama ekranı ve üç menü bölümünün arka plan videoları. Dikey (9:16), sessiz, 30 saniyeden kısa ve <b>25 MB'tan küçük</b> MP4 önerilir. Yüklenen video hemen depoya kaydedilir; siteye yansıması için ardından <b>Değişiklikleri Yayınla</b>'ya basın.</p>
+        <div class="vgrid" id="videoGrid"></div>
+        <input type="file" id="videoInput" accept="video/mp4" hidden>
+      </div>
+
+      <div class="card">
         <h2>Bağlantı</h2>
         <p class="muted" id="connInfo"></p>
         <p class="muted">Personel eklemek için GitHub'da bu depoya özel ayrı bir erişim anahtarı (token) oluşturup paylaşın. Personel ayrıldığında anahtarını GitHub'dan iptal etmeniz yeterli.</p>
@@ -240,7 +247,7 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="../assets/shared.js"></script>
-<script src="admin.js"></script>
+<script src="../assets/shared.js?v=3"></script>
+<script src="admin.js?v=3"></script>
 </body>
 </html>

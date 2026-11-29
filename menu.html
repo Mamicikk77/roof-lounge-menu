@@ -3,52 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e0d0c">
+<meta name="theme-color" content="#0a0908">
 <title>Roof Lounge Cafe · Menü</title>
-<meta name="description" content="Roof Lounge Cafe Alanya dijital menü — fiyatlar, kaloriler ve alerjen bilgileri. Türkçe, English, Русский.">
+<meta name="description" content="Roof Lounge Cafe Alanya — Bar, Mutfak ve Nargile menüsü: fiyatlar, kaloriler ve alerjen bilgileri. Türkçe, English, Русский.">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/menu.css">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme.css?v=3">
+<link rel="stylesheet" href="assets/menu.css?v=3">
 </head>
 <body>
-<header class="hero">
-  <div class="hero-bg" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="hero" id="hero">
+  <video class="hero-video" id="heroVideo" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+  <div class="hero-shade" aria-hidden="true"></div>
   <div class="hero-top">
-    <div class="top-left">
-    <a class="icon-btn" href="index.html" aria-label="Ana sayfa">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+    <a class="glass-btn" id="backBtn" href="index.html#menu" aria-label="Menü seçimi">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
     </a>
-    <button class="icon-btn" id="infoBtn" aria-label="Bilgi">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg>
-    </button>
-    </div>
-    <div class="langs" role="group" aria-label="Dil / Language">
-      <button data-lang="tr">TR</button><button data-lang="en">EN</button><button data-lang="ru">RU</button>
+    <a class="hero-logo mark" href="index.html" aria-label="Roof Lounge">ROOF</a>
+    <div class="hero-actions">
+      <button class="glass-btn" id="infoBtn" aria-label="Bilgi">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg>
+      </button>
     </div>
   </div>
-  <div class="brand">
-    <div class="brand-mark">ROOF</div>
-    <div class="brand-sub"><span id="brandName">Lounge Cafe</span> · <span id="brandCity">Alanya</span></div>
-    <p class="tagline" id="tagline"></p>
+  <div class="hero-bottom">
+    <p class="hero-kicker" id="heroKicker">Menü</p>
+    <h1 class="hero-title" id="heroTitle"></h1>
+    <p class="hero-sub" id="heroSub"></p>
+    <div class="langs" role="group" aria-label="Dil / Language"><button data-lang="tr">TR</button><button data-lang="en">EN</button><button data-lang="ru">RU</button></div>
   </div>
 </header>
 
 <nav class="sticky" id="sticky">
-  <div class="sections" id="sections" role="tablist"></div>
+  <div class="seg" id="sections" role="tablist"></div>
   <div class="toolbar">
     <div class="chips" id="chips"></div>
-    <button class="icon-btn small" id="searchBtn" aria-label="Ara">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
+    <button class="tool" id="searchBtn" aria-label="Ara">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
     </button>
-    <button class="icon-btn small" id="filterBtn" aria-label="Filtre">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+    <button class="tool" id="filterBtn" aria-label="Filtre">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
       <span class="dot" id="filterDot" hidden></span>
     </button>
   </div>
   <div class="searchbar" id="searchbar" hidden>
-    <input type="search" id="searchInput" autocomplete="off">
+    <input type="search" id="searchInput" autocomplete="off" enterkeyhint="search">
     <button class="link" id="searchClose"></button>
   </div>
 </nav>
@@ -56,6 +59,7 @@
 <main id="list" aria-live="polite"><div class="loading"><span></span><span></span><span></span></div></main>
 
 <footer class="foot">
+  <span class="mark foot-mark">ROOF</span>
   <p id="notice"></p>
   <p class="foot-meta" id="footMeta"></p>
 </footer>
@@ -67,8 +71,9 @@
     <button class="sheet-x" data-close aria-label="Kapat">×</button>
     <div class="pd-media" id="pdMedia"></div>
     <div class="pd-body">
-      <div class="pd-tags" id="pdTags"></div>
+      <p class="pd-cat" id="pdCat"></p>
       <h2 id="pdName"></h2>
+      <div class="pd-tags" id="pdTags"></div>
       <p class="pd-desc" id="pdDesc"></p>
       <div class="pd-prices" id="pdPrices"></div>
       <div class="pd-facts" id="pdFacts"></div>
@@ -82,11 +87,11 @@
   <div class="sheet-backdrop" data-close></div>
   <div class="sheet-panel pad" role="dialog" aria-modal="true" aria-labelledby="fTitle">
     <button class="sheet-x" data-close aria-label="Kapat">×</button>
-    <h2 id="fTitle"></h2>
-    <h3 id="fDietTitle"></h3>
+    <h2 class="sheet-title" id="fTitle"></h2>
+    <h3 class="sheet-h" id="fDietTitle"></h3>
     <div class="toggle-grid" id="fDiet"></div>
-    <h3 id="fAllergenTitle"></h3>
-    <p class="muted small" id="fAllergenHint"></p>
+    <h3 class="sheet-h" id="fAllergenTitle"></h3>
+    <p class="hint" id="fAllergenHint"></p>
     <div class="toggle-grid" id="fAllergens"></div>
     <div class="sheet-actions">
       <button class="btn ghost" id="fClear"></button>
@@ -104,7 +109,7 @@
   </div>
 </div>
 
-<script src="assets/shared.js"></script>
-<script src="assets/menu.js"></script>
+<script src="assets/shared.js?v=3"></script>
+<script src="assets/menu.js?v=3"></script>
 </body>
 </html>

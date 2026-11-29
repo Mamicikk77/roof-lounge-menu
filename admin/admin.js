@@ -113,7 +113,7 @@
     catch (err) { store.clear(); showLogin(err.message); }
   }
 
-  function renderAllViews() { fillCategorySelects(); renderProducts(); renderCategories(); renderSettings(); renderBulk(); renderQR(); }
+  function renderAllViews() { fillCategorySelects(); renderProducts(); renderCategories(); renderSettings(); renderBulk(); renderQR(); renderVideos(); }
 
   /* ---------- Yayınlama ---------- */
   const isDirty = () => !!S.data && JSON.stringify(S.data) !== S.original;
@@ -453,7 +453,7 @@
     const tr = (prompt('Yeni kategorinin Türkçe adı:') || '').trim(); if (!tr) return;
     let id = tr.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'kategori';
     while (S.data.categories.some(c => c.id === id)) id += '-2';
-    S.data.categories.push({ id, section: 'food', icon: '🍽', name: { tr, en: '', ru: '' }, active: true, order: Math.max(0, ...S.data.categories.map(c => c.order)) + 1 });
+    S.data.categories.push({ id, section: S.data.sections[0].id, icon: '🍽', name: { tr, en: '', ru: '' }, active: true, order: Math.max(0, ...S.data.categories.map(c => c.order)) + 1 });
     renderCategories(); fillCategorySelects(); renderBulk(); changed();
     toast('Kategori eklendi — İngilizce ve Rusça adlarını girmeyi unutmayın');
   });
@@ -516,14 +516,14 @@
       const k = box.dataset.ml, ta = box.hasAttribute('data-textarea');
       box.innerHTML = LANGS.map(l => `<label>${{ tr: 'Türkçe', en: 'English', ru: 'Русский' }[l]}${ta ? `<textarea name="${k}.${l}" rows="3">${esc(s[k]?.[l])}</textarea>` : `<input name="${k}.${l}" value="${esc(s[k]?.[l])}">`}</label>`).join('');
     });
-    $('#sectionNames').innerHTML = S.data.sections.map(sec => `<div class="ml">${LANGS.map(l => `<label>${esc(sec.name.tr)} (${l.toUpperCase()})<input data-sec="${sec.id}" data-l="${l}" value="${esc(sec.name[l])}"></label>`).join('')}</div>`).join('');
+    $('#sectionNames').innerHTML = S.data.sections.map(sec => `<div class="ml">${LANGS.map(l => `<label>${esc(sec.name.tr)} — ad (${l.toUpperCase()})<input data-sec="${sec.id}" data-l="${l}" value="${esc(sec.name[l])}"></label>`).join('')}</div><div class="ml">${LANGS.map(l => `<label>${esc(sec.name.tr)} — alt başlık (${l.toUpperCase()})<input data-secsub="${sec.id}" data-l="${l}" value="${esc(sec.sub?.[l] || '')}"></label>`).join('')}</div>`).join('');
   }
   $('#settingsForm').addEventListener('submit', e => {
     e.preventDefault(); const f = e.target, s = S.data.settings;
     SETTING_KEYS.forEach(k => s[k] = f.elements[k].value.trim());
     if (s.whatsapp) s.whatsapp = s.whatsapp.replace(/[^\d]/g, '');
     ['tagline', 'notice'].forEach(k => s[k] = Object.fromEntries(LANGS.map(l => [l, f.elements[`${k}.${l}`].value.trim()])));
-    S.data.sections.forEach(sec => LANGS.forEach(l => { const v = $(`[data-sec="${sec.id}"][data-l="${l}"]`).value.trim(); if (v || l !== 'tr') sec.name[l] = v || sec.name.tr; }));
+    S.data.sections.forEach(sec => LANGS.forEach(l => { const v = $(`[data-sec="${sec.id}"][data-l="${l}"]`).value.trim(); if (v || l !== 'tr') sec.name[l] = v || sec.name.tr; const sv = $(`[data-secsub="${sec.id}"][data-l="${l}"]`); if (sv) { sec.sub = sec.sub || {}; sec.sub[l] = sv.value.trim(); } }));
     renderSettings(); fillCategorySelects(); renderCategories(); renderBulk(); changed();
     toast('Ayarlar uygulandı — siteye göndermek için "Değişiklikleri Yayınla"ya basın');
   });
@@ -533,6 +533,68 @@
     a.download = `roof-menu-yedek-${new Date().toISOString().slice(0, 10)}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
+
+  /* ---------- Videolar ---------- */
+  const MAX_VIDEO = 25 * 1024 * 1024;
+  const videoSlots = () => [
+    { key: 'welcome', label: 'Karşılama ekranı', src: 'assets/video/welcome.mp4', ver: S.data.settings.welcomeVer },
+    ...S.data.sections.map(s => ({ key: s.id, label: s.name.tr, src: s.video || `assets/video/${s.id}.mp4`, ver: s.ver })),
+  ];
+  function renderVideos() {
+    $('#videoGrid').innerHTML = videoSlots().map(v => `
+      <div class="vcard" data-vkey="${esc(v.key)}">
+        <video muted loop playsinline preload="metadata" src="../${esc(v.src)}?v=${esc(v.ver || 3)}#t=1.5"></video>
+        <div class="vlabel"><b>${esc(v.label)}</b><button type="button" class="btn sm" data-vup="${esc(v.key)}">Videoyu değiştir</button></div>
+      </div>`).join('');
+  }
+  let videoTarget = null;
+  $('#videoGrid').addEventListener('click', e => { const b = e.target.closest('[data-vup]'); if (!b) return; videoTarget = b.dataset.vup; $('#videoInput').click(); });
+  $('#videoGrid').addEventListener('mouseover', e => { const v = e.target.closest('.vcard')?.querySelector('video'); if (v && v.paused) v.play().catch(() => {}); });
+  $('#videoGrid').addEventListener('mouseout', e => { const v = e.target.closest('.vcard')?.querySelector('video'); if (v && !e.relatedTarget?.closest?.('.vcard')) v.pause(); });
+  $('#videoInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f && videoTarget) uploadVideo(videoTarget, f); });
+
+  const readDataUrl = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Dosya okunamadı')); r.readAsDataURL(file); });
+  function makePoster(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+      const fail = () => { URL.revokeObjectURL(url); rej(new Error('Video okunamadı. Tarayıcının açabildiği bir MP4 (H.264) seçin.')); };
+      v.onerror = fail;
+      v.onloadedmetadata = () => { v.currentTime = Math.min(1.5, (v.duration || 2) / 2); };
+      v.onseeked = () => {
+        const w = Math.min(720, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(v, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        res({ dataUrl: c.toDataURL('image/jpeg', 0.8), portrait: v.videoHeight > v.videoWidth });
+      };
+    });
+  }
+  async function existingSha(path) {
+    try { return (await gh(`/contents/${path}?ref=${encodeURIComponent(S.gh.branch)}`)).sha; }
+    catch (err) { if (err.status === 404) return null; throw err; }
+  }
+  async function uploadVideo(key, file) {
+    if (!/\.mp4$/i.test(file.name) && file.type !== 'video/mp4') return toast('Lütfen MP4 formatında bir video seçin', true);
+    if (file.size > MAX_VIDEO) return toast(`Video ${(file.size / 1048576).toFixed(1)} MB — en fazla 25 MB olabilir. Lütfen sıkıştırıp tekrar deneyin.`, true);
+    const slot = videoSlots().find(s => s.key === key); if (!slot) return;
+    const card = $(`.vcard[data-vkey="${CSS.escape(key)}"]`);
+    const busy = document.createElement('div'); busy.className = 'busy'; busy.textContent = 'Hazırlanıyor…'; card.append(busy);
+    try {
+      const poster = await makePoster(file);
+      if (!poster.portrait && !await confirmBox('Bu video yatay. Menü ekranları dikey tasarlandı; yatay video kenarlardan kırpılarak gösterilir. Yine de yüklensin mi?', 'Yükle')) { busy.remove(); return; }
+      busy.textContent = 'Yükleniyor… sayfayı kapatmayın';
+      const videoPath = slot.src.replace(/^\//, ''), posterPath = videoPath.replace(/\.mp4$/i, '.jpg');
+      const b64 = (await readDataUrl(file)).split(',')[1];
+      await putFile(videoPath, b64, `Video güncellendi: ${slot.label}`, await existingSha(videoPath));
+      await putFile(posterPath, poster.dataUrl.split(',')[1], `Video kapağı güncellendi: ${slot.label}`, await existingSha(posterPath));
+      const ver = Date.now().toString(36);
+      if (key === 'welcome') S.data.settings.welcomeVer = ver;
+      else { const s = S.data.sections.find(x => x.id === key); s.video = videoPath; s.poster = posterPath; s.ver = ver; }
+      changed(); renderVideos();
+      toast('Video yüklendi ✓ Siteye yansıması için "Değişiklikleri Yayınla"ya basın.');
+    } catch (err) { busy.remove(); fail(err); }
+  }
 
   boot();
 })();
