@@ -5,5 +5,16 @@
   "iv": "ykt3bRUj8jmRR13O",
   "ct": "fJZ0UDjIdR7Es9f716ZqfZmlYyTuiIncm4LH0MGmtw50dMh+59aSIr+RtTCjqQL+FHKGWAE2wxE07+2ss5hLDP243EsCbWdmBIZy26lipiopPkBMVrM5W2RyeAVAvv7a4dOsM1T3HCrbvgaZBg=="
  },
- "users": []
+ "users": [
+  {
+   "username": "patron",
+   "name": "Roof",
+   "role": "owner",
+   "salt": "SLdA0AhbMV4JAWfXP4QDUA==",
+   "key": {
+    "iv": "0hW55LIfaFRnUus6",
+    "ct": "b6gtRoaAliLCV19/5bV9EhhHHL6Kt+fsAwpKcpqvBUm3X1PUB2HzrMGAn6rnbd16"
+   }
+  }
+ ]
 }
