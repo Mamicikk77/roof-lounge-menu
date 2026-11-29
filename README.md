@@ -10,15 +10,22 @@ Site tamamen statiktir ve GitHub Pages üzerinde ücretsiz çalışır.
 
 ## Panel nasıl çalışır?
 
-Panel (`/admin/`) bir GitHub **erişim anahtarı (token)** ile açılır. Yaptığınız değişiklikler önce panelde birikir; **Değişiklikleri Yayınla** butonuna basınca `data/menu.json` bu depoya kaydedilir ve site yaklaşık 1 dakika içinde güncellenir. Fotoğraflar seçildiği anda `uploads/` klasörüne yüklenir.
+Panel: **https://rooflounge.cafe/admin/**
 
-### Erişim anahtarı oluşturma
-1. GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**
+- **Personel ve yöneticiler** kullanıcı adı + şifre ile girer; GitHub hesabı gerekmez.
+- **İlk kurulum (bir kez):** yönetici, giriş ekranındaki *Yönetici: GitHub anahtarı ile giriş* bağlantısıyla GitHub erişim anahtarını (token) girer, ardından **Ayarlar → Kullanıcılar** bölümünden önce kendine bir yönetici kullanıcısı, sonra personel kullanıcıları oluşturur.
+- GitHub anahtarı `data/access.json` içinde her kullanıcının şifresiyle şifrelenmiş olarak saklanır (AES-256-GCM, PBKDF2-SHA256 600.000 tur). Kullanıcılar anahtarı hiç görmez.
+- **Personel** ürün, fiyat, fotoğraf ve kategorileri düzenleyip yayınlayabilir; ayarlar, videolar, toplu fiyat ve kullanıcılar yalnızca **Yönetici**'ye açıktır.
+- Anahtarın süresi dolunca: GitHub'da yeni anahtar oluşturup **Ayarlar → Bağlantı**'dan güncelleyin; kullanıcı şifreleri değişmez.
+- Biri ayrıldığında kullanıcısını silin. O kişi kendi cihazında *beni hatırla* ile girmişse, tam güvenlik için anahtarı da yenileyin.
+
+Değişiklikler önce panelde birikir; **Değişiklikleri Yayınla** ile `data/menu.json` depoya kaydedilir ve site yaklaşık 1 dakikada güncellenir. Fotoğraflar seçildiği anda `uploads/` klasörüne yüklenir.
+
+### Erişim anahtarı oluşturma (yalnızca yönetici, ilk kurulum ve yenilemede)
+1. https://github.com/settings/personal-access-tokens/new
 2. **Repository access:** *Only select repositories* → `roof-lounge-menu`
-3. **Permissions → Repository permissions → Contents:** *Read and write*
-4. Oluşturun ve panel giriş ekranına yapıştırın.
-
-Personel için ayrı anahtar oluşturabilir, personel ayrıldığında GitHub'dan iptal edebilirsiniz.
+3. **Permissions → Contents:** *Read and write*
+4. Oluşturun ve panele girin.
 
 ### Panelde yapılabilenler
 | Bölüm | Neler yapılır |

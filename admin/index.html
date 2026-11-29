@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=3">
+<link rel="stylesheet" href="admin.css?v=4">
 </head>
 <body>
 
@@ -18,20 +18,27 @@
   <form id="loginForm" class="login-card">
     <div class="logo">ROOF</div>
     <p class="muted">Menü Yönetim Paneli</p>
-    <label>GitHub erişim anahtarı (token)<input name="token" type="password" autocomplete="current-password" required placeholder="github_pat_…"></label>
-    <label id="repoLabel">Depo (kullanıcı/repo)<input name="repo" required placeholder="kullaniciadi/roof-lounge-menu"></label>
-    <label class="switch left"><input type="checkbox" name="remember" checked><span></span>Bu cihazda beni hatırla</label>
+    <div id="pwMode">
+      <label>Kullanıcı adı<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label>Şifre<input name="password" type="password" autocomplete="current-password"></label>
+    </div>
+    <div id="tokenMode" hidden>
+      <label>GitHub erişim anahtarı (token)<input name="token" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+      <label>Depo (kullanıcı/repo)<input name="repo" placeholder="kullaniciadi/roof-lounge-menu"></label>
+      <details class="help">
+        <summary>Anahtarı nereden alırım?</summary>
+        <ol>
+          <li>GitHub'da <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens</b> sayfasına gidin.</li>
+          <li><b>Generate new token</b>: süre seçin, <b>Repository access</b> kısmında sadece bu menü deposunu seçin.</li>
+          <li><b>Permissions → Contents</b> iznini <b>Read and write</b> yapın ve oluşturun.</li>
+          <li>Anahtarı buraya yapıştırın. Giriş yaptıktan sonra <b>Ayarlar → Kullanıcılar</b>'dan personel için kullanıcı adı ve şifre oluşturabilirsiniz.</li>
+        </ol>
+      </details>
+    </div>
+    <label class="switch left"><input type="checkbox" name="remember"><span></span>Bu cihazda beni hatırla</label>
     <p class="err" id="loginErr"></p>
     <button class="btn primary wide">Giriş Yap</button>
-    <details class="help">
-      <summary>Anahtarı nereden alırım?</summary>
-      <ol>
-        <li>GitHub'da <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens</b> sayfasına gidin.</li>
-        <li><b>Generate new token</b>: süre seçin, <b>Repository access</b> kısmında sadece bu menü deposunu seçin.</li>
-        <li><b>Permissions → Contents</b> iznini <b>Read and write</b> yapın ve oluşturun.</li>
-        <li>Çıkan anahtarı buraya yapıştırın. Personel için ayrı anahtar oluşturabilir, istediğiniz zaman iptal edebilirsiniz.</li>
-      </ol>
-    </details>
+    <button type="button" class="mode-switch" id="modeSwitch">Yönetici: GitHub anahtarı ile giriş</button>
   </form>
 </section>
 
@@ -42,7 +49,7 @@
     <nav class="tabs" id="tabs">
       <button data-tab="products" class="on">Ürünler</button>
       <button data-tab="categories">Kategoriler</button>
-      <button data-tab="bulk">Toplu Fiyat</button>
+      <button data-tab="bulk" data-owner>Toplu Fiyat</button>
       <button data-tab="qr">QR Kod</button>
       <button data-tab="settings">Ayarlar</button>
     </nav>
@@ -126,7 +133,7 @@
     <!-- AYARLAR -->
     <section data-view="settings" hidden>
       <div class="view-head"><div><h1>Ayarlar</h1><p class="muted">Karşılama ekranındaki WhatsApp, Wi-Fi, Instagram ve Konum butonları bu bilgileri kullanır.</p></div></div>
-      <form class="card" id="settingsForm">
+      <form class="card" id="settingsForm" data-owner>
         <h2>İşletme Bilgileri</h2>
         <div class="form-grid">
           <label>İşletme adı<input name="name"></label>
@@ -150,20 +157,47 @@
         <div class="form-actions"><button class="btn primary">Ayarları Uygula</button></div>
       </form>
 
-      <div class="card">
+      <div class="card" data-owner>
         <h2>Videolar</h2>
         <p class="muted">Karşılama ekranı ve üç menü bölümünün arka plan videoları. Dikey (9:16), sessiz, 30 saniyeden kısa ve <b>25 MB'tan küçük</b> MP4 önerilir. Yüklenen video hemen depoya kaydedilir; siteye yansıması için ardından <b>Değişiklikleri Yayınla</b>'ya basın.</p>
         <div class="vgrid" id="videoGrid"></div>
         <input type="file" id="videoInput" accept="video/mp4" hidden>
       </div>
 
-      <div class="card">
-        <h2>Bağlantı</h2>
-        <p class="muted" id="connInfo"></p>
-        <p class="muted">Personel eklemek için GitHub'da bu depoya özel ayrı bir erişim anahtarı (token) oluşturup paylaşın. Personel ayrıldığında anahtarını GitHub'dan iptal etmeniz yeterli.</p>
+      <div class="card" id="accountCard">
+        <h2>Hesabım</h2>
+        <p class="muted" id="meInfo"></p>
+        <form class="form-grid" id="myPwForm">
+          <label>Yeni şifre<input name="pw1" type="password" minlength="10" autocomplete="new-password" required></label>
+          <label>Yeni şifre (tekrar)<input name="pw2" type="password" minlength="10" autocomplete="new-password" required></label>
+          <div class="full"><button class="btn">Şifremi Değiştir</button></div>
+        </form>
       </div>
 
-      <div class="card">
+      <div class="card" data-owner>
+        <h2>Kullanıcılar</h2>
+        <p class="muted">Paneli kullanacak kişiler için kullanıcı adı ve şifre oluşturun. Bu kişilerin GitHub hesabına ihtiyacı yoktur. <b>Yönetici</b> her şeyi yapabilir; <b>Personel</b> ürün, fiyat, fotoğraf ve kategorileri düzenleyebilir, ayarlara ve kullanıcılara erişemez.</p>
+        <div id="ulist"></div>
+        <form class="form-grid" id="userForm">
+          <label>Ad Soyad<input name="name" required></label>
+          <label>Kullanıcı adı<input name="username" required autocapitalize="none" spellcheck="false" autocomplete="off"></label>
+          <label>Şifre (en az 10 karakter)<input name="password" type="password" minlength="10" required autocomplete="new-password"></label>
+          <label>Yetki<select name="role"><option value="staff">Personel</option><option value="owner">Yönetici</option></select></label>
+          <div class="full"><button class="btn primary">+ Kullanıcı Ekle</button></div>
+        </form>
+      </div>
+
+      <div class="card" data-owner>
+        <h2>Bağlantı</h2>
+        <p class="muted" id="connInfo"></p>
+        <p class="muted">Kullanıcı şifreleri, depoya yazma izni veren GitHub anahtarını şifreli olarak saklar. Anahtarın süresi dolduğunda GitHub'da yenisini oluşturup buradan güncelleyin; kullanıcıların şifreleri değişmez.</p>
+        <form class="form-grid" id="tokenForm">
+          <label class="full">Yeni GitHub anahtarı<input name="token" type="password" autocomplete="off" placeholder="github_pat_…" required></label>
+          <div class="full"><button class="btn">Anahtarı Güncelle</button></div>
+        </form>
+      </div>
+
+      <div class="card" data-owner>
         <h2>Yedek</h2>
         <p class="muted">Tüm menü verisini (ürünler, fiyatlar, çeviriler, ayarlar) JSON dosyası olarak indirin. GitHub her yayını ayrıca geçmişte saklar.</p>
         <button class="btn" id="backupBtn">Yedeği İndir</button>
@@ -248,6 +282,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="../assets/shared.js?v=3"></script>
-<script src="admin.js?v=3"></script>
+<script src="admin.js?v=4"></script>
 </body>
 </html>

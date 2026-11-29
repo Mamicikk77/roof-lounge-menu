@@ -72,6 +72,55 @@
     const owner = h.split('.')[0], first = location.pathname.split('/').filter(Boolean)[0];
     return first && first !== 'admin' ? `${owner}/${first}` : `${owner}/${h}`;
   }
+  /* ---------- Şifreli kullanıcı erişimi ----------
+     data/access.json, depoya yazma anahtarını (GitHub token) rastgele bir ana anahtarla (AES-GCM) şifreli tutar.
+     Her kullanıcı kaydında ana anahtar, o kullanıcının şifresinden PBKDF2 ile türetilen anahtarla sarılıdır.
+     Böylece personel GitHub hesabı olmadan kullanıcı adı + şifre ile girer, anahtarı hiç görmez. */
+  const ACCESS_PATH = 'data/access.json';
+  const PBKDF2_ITER = 600000;
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const toB64 = buf => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
+  const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const rand = n => crypto.getRandomValues(new Uint8Array(n));
+  async function pwKey(password, salt) {
+    const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: PBKDF2_ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function aesEnc(key, bytes) { const iv = rand(12); return { iv: toB64(iv), ct: toB64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes)) }; }
+  async function aesDec(key, box) { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(box.iv) }, key, fromB64(box.ct))); }
+  const importMaster = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  async function wrapUser({ username, name, role }, password, masterRaw) {
+    const salt = rand(16);
+    return { username, name, role, salt: toB64(salt), key: await aesEnc(await pwKey(password, salt), masterRaw) };
+  }
+  async function unwrapUser(u, password) {
+    try { return await aesDec(await pwKey(password, fromB64(u.salt)), u.key); } catch { return null; }
+  }
+  const normUser = s => s.trim().toLocaleLowerCase('tr').replace(/\s+/g, '');
+
+  async function fetchAccessPublic() {
+    const r = await fetch(`../${ACCESS_PATH}?v=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return null;
+    return r.json();
+  }
+  async function fetchAccessRepo() {
+    try { const m = await gh(`/contents/${ACCESS_PATH}?ref=${encodeURIComponent(S.gh.branch)}`); return { data: JSON.parse(b64decode(m.content)), sha: m.sha }; }
+    catch (err) { if (err.status === 404) return { data: null, sha: null }; throw err; }
+  }
+  async function saveAccess(data, sha, msg) {
+    const r = await putFile(ACCESS_PATH, b64encode(JSON.stringify(data, null, 1)), msg, sha);
+    return r.content.sha;
+  }
+
+  /* ---------- Giriş ---------- */
+  let tokenMode = false;
+  function setMode(tok) {
+    tokenMode = tok;
+    $('#pwMode').hidden = tok; $('#tokenMode').hidden = !tok;
+    $('#modeSwitch').textContent = tok ? '← Kullanıcı adı ve şifre ile giriş' : 'Yönetici: GitHub anahtarı ile giriş';
+    $('#loginErr').textContent = '';
+  }
+  $('#modeSwitch').addEventListener('click', () => setMode(!tokenMode));
   function showLogin(msg) {
     $('#app').hidden = true; $('#login').hidden = false;
     const f = $('#loginForm'); f.elements.repo.value = f.elements.repo.value || guessRepo();
@@ -80,14 +129,30 @@
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target; $('#loginErr').textContent = '';
-    const repo = f.elements.repo.value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
-    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return $('#loginErr').textContent = 'Depo "kullanici/repo" biçiminde olmalı';
     const btn = f.querySelector('button.primary'); btn.disabled = true; btn.textContent = 'Bağlanıyor…';
     try {
-      await connect({ token: f.elements.token.value.trim(), repo });
+      if (tokenMode) {
+        const repo = f.elements.repo.value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
+        if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('Depo "kullanici/repo" biçiminde olmalı');
+        if (!f.elements.token.value.trim()) throw new Error('GitHub anahtarını girin');
+        await connect({ token: f.elements.token.value.trim(), repo, me: { username: '', name: 'GitHub yöneticisi', role: 'owner' }, mk: null });
+      } else {
+        const username = normUser(f.elements.username.value), password = f.elements.password.value;
+        if (!username || !password) throw new Error('Kullanıcı adı ve şifreyi girin');
+        btn.textContent = 'Doğrulanıyor…';
+        const access = await fetchAccessPublic();
+        if (!access || !access.users?.length) throw new Error('Henüz kullanıcı oluşturulmamış. Yönetici önce GitHub anahtarıyla girip kullanıcı eklemeli.');
+        const u = access.users.find(x => x.username === username);
+        const masterRaw = u && await unwrapUser(u, password);
+        if (!masterRaw) { await new Promise(r => setTimeout(r, 600)); throw new Error('Kullanıcı adı veya şifre hatalı'); }
+        const token = dec.decode(await aesDec(await importMaster(masterRaw), access.token));
+        await connect({ token, repo: access.repo, me: { username: u.username, name: u.name, role: u.role }, mk: toB64(masterRaw) });
+      }
       store.set(S.gh, f.elements.remember.checked);
-      f.elements.token.value = '';
-    } catch (err) { $('#loginErr').textContent = err.message; }
+      f.elements.token.value = ''; f.elements.password.value = '';
+    } catch (err) {
+      $('#loginErr').textContent = err.status === 401 && !tokenMode ? 'Panel anahtarının süresi dolmuş. Yöneticinin GitHub anahtarıyla girip Ayarlar → Bağlantı bölümünden anahtarı yenilemesi gerekiyor.' : err.message;
+    }
     finally { btn.disabled = false; btn.textContent = 'Giriş Yap'; }
   });
   $('#logoutBtn').addEventListener('click', async () => {
@@ -95,15 +160,19 @@
     store.clear(); S.data = null; S.original = ''; S.gh = null; showLogin();
   });
 
+  const isOwner = () => S.gh?.me?.role === 'owner';
   async function connect(cred) {
-    S.gh = { ...cred };
+    S.gh = { me: { username: '', name: 'GitHub yöneticisi', role: 'owner' }, ...cred };
     const info = await gh('');
     if (!info.permissions || !info.permissions.push) throw new Error('Bu anahtarın depoya yazma izni yok (Contents: Read and write gerekli).');
     S.gh.branch = info.default_branch || 'main';
     await loadMenu();
     $('#login').hidden = true; $('#app').hidden = false;
+    $$('[data-owner]').forEach(el => el.hidden = !isOwner());
+    if (!isOwner() && ['bulk'].includes($('#tabs .on')?.dataset.tab)) $('#tabs [data-tab=products]').click();
     $('#connInfo').innerHTML = `Bağlı depo: <b>${esc(S.gh.repo)}</b> (dal: ${esc(S.gh.branch)})`;
-    renderAllViews(); changed();
+    renderAllViews(); changed(); renderAccount();
+    if (isOwner()) loadUsers();
   }
 
   async function boot() {
@@ -532,6 +601,98 @@
     a.href = URL.createObjectURL(new Blob([JSON.stringify(S.data, null, 1)], { type: 'application/json' }));
     a.download = `roof-menu-yedek-${new Date().toISOString().slice(0, 10)}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  /* ---------- Hesabım & kullanıcılar ---------- */
+  let ACC = { data: null, sha: null };
+  const roleName = r => r === 'owner' ? 'Yönetici' : 'Personel';
+  function rememberAgain() { try { if (localStorage.getItem('rl_gh')) store.set(S.gh, true); else if (sessionStorage.getItem('rl_gh')) store.set(S.gh, false); } catch {} }
+
+  function renderAccount() {
+    const me = S.gh.me || {};
+    $('#meInfo').innerHTML = me.username
+      ? `<b>${esc(me.name)}</b> (@${esc(me.username)}) · ${roleName(me.role)}`
+      : 'GitHub anahtarıyla giriş yaptınız. Bundan sonra şifreyle girebilmek için aşağıdaki <b>Kullanıcılar</b> bölümünden kendinize bir yönetici kullanıcısı oluşturun.';
+    $('#myPwForm').hidden = !me.username;
+  }
+  async function loadUsers() {
+    try { ACC = await fetchAccessRepo(); renderUsers(); } catch (err) { fail(err); }
+  }
+  function renderUsers() {
+    const list = ACC.data?.users || [];
+    $('#ulist').innerHTML = list.length ? list.map(u => `<div class="urow"><div><b>${esc(u.name)}</b> <span class="muted">@${esc(u.username)}</span><span class="pill ${u.role === 'owner' ? '' : 'gray'}">${roleName(u.role)}</span></div>${u.username === S.gh.me?.username ? '<span class="muted">Siz</span>' : `<button type="button" class="btn sm danger-ghost" data-udel="${esc(u.username)}">Sil</button>`}</div>`).join('')
+      : '<p class="muted">Henüz kullanıcı yok. Önce kendiniz için bir <b>Yönetici</b> kullanıcısı, sonra personel için kullanıcı ekleyin.</p>';
+  }
+  // access.json üzerinde değişiklik: ana anahtarı bulur (veya ilk kurulumda oluşturur), değişikliği uygular, kaydeder
+  async function updateAccess(mutate, message) {
+    ACC = await fetchAccessRepo();
+    let raw = S.gh.mk ? fromB64(S.gh.mk) : null;
+    if (ACC.data && raw) {
+      try { await aesDec(await importMaster(raw), ACC.data.token); } catch { raw = null; }
+    }
+    if (ACC.data && !raw) {
+      if (!await confirmBox('Kullanıcılar daha önce oluşturulmuş, fakat bu oturumla mevcut şifreli kayıtlar açılamıyor (GitHub anahtarıyla girildi). Kullanıcı listesi sıfırlanıp baştan oluşturulsun mu? Mevcut kullanıcıların girişi iptal olur.', 'Sıfırla')) return false;
+      ACC.data = null;
+    }
+    if (!ACC.data) {
+      raw = rand(32);
+      ACC.data = { v: 1, repo: S.gh.repo, token: await aesEnc(await importMaster(raw), enc.encode(S.gh.token)), users: [] };
+    }
+    await mutate(ACC.data, raw);
+    ACC.sha = await saveAccess(ACC.data, ACC.sha, message);
+    S.gh.mk = toB64(raw); rememberAgain();
+    renderUsers();
+    return true;
+  }
+
+  $('#userForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector('button');
+    const name = f.elements.name.value.trim(), username = normUser(f.elements.username.value), password = f.elements.password.value, role = f.elements.role.value === 'owner' ? 'owner' : 'staff';
+    if (!/^[a-z0-9._-]{3,30}$/.test(username)) return toast('Kullanıcı adı 3–30 karakter olmalı; sadece İngilizce harf, rakam, nokta, tire ve alt çizgi', true);
+    if (password.length < 10) return toast('Şifre en az 10 karakter olmalı', true);
+    btn.disabled = true; btn.textContent = 'Kaydediliyor…';
+    try {
+      const ok = await updateAccess(async (data, raw) => {
+        if (data.users.some(u => u.username === username)) throw new Error('Bu kullanıcı adı zaten var');
+        data.users.push(await wrapUser({ username, name: name || username, role }, password, raw));
+      }, `Panel kullanıcısı eklendi: ${username}`);
+      if (ok) { f.reset(); toast(`@${username} eklendi. Giriş adresi: ${new URL('./', location.href).href}`); }
+    } catch (err) { fail(err); }
+    finally { btn.disabled = false; btn.textContent = '+ Kullanıcı Ekle'; }
+  });
+  $('#ulist').addEventListener('click', async e => {
+    const b = e.target.closest('[data-udel]'); if (!b) return;
+    const u = b.dataset.udel;
+    if (!await confirmBox(`@${u} kullanıcısı silinsin mi? Bu kişi artık panele giremez. (Bu cihazda "beni hatırla" ile girmişse tam güvenlik için Bağlantı bölümünden GitHub anahtarını da yenileyin.)`, 'Sil')) return;
+    try { if (await updateAccess(async data => { data.users = data.users.filter(x => x.username !== u); }, `Panel kullanıcısı silindi: ${u}`)) toast(`@${u} silindi`); }
+    catch (err) { fail(err); }
+  });
+  $('#myPwForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, me = S.gh.me;
+    if (f.elements.pw1.value.length < 10) return toast('Şifre en az 10 karakter olmalı', true);
+    if (f.elements.pw1.value !== f.elements.pw2.value) return toast('Şifreler aynı değil', true);
+    try {
+      const ok = await updateAccess(async (data, raw) => {
+        const i = data.users.findIndex(x => x.username === me.username);
+        if (i < 0) throw new Error('Kullanıcınız bulunamadı; yöneticinize başvurun');
+        data.users[i] = await wrapUser(data.users[i], f.elements.pw1.value, raw);
+      }, `Panel şifresi değiştirildi: ${me.username}`);
+      if (ok) { f.reset(); toast('Şifreniz değiştirildi'); }
+    } catch (err) { fail(err); }
+  });
+  $('#tokenForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, next = f.elements.token.value.trim(), prev = S.gh.token;
+    S.gh.token = next;
+    try {
+      const info = await gh('');
+      if (!info.permissions?.push) throw new Error('Bu anahtarın depoya yazma izni yok (Contents: Read and write gerekli).');
+      const ok = await updateAccess(async (data, raw) => { data.token = await aesEnc(await importMaster(raw), enc.encode(next)); }, 'Panel erişim anahtarı yenilendi');
+      if (!ok) { S.gh.token = prev; return; }
+      f.reset(); toast('Anahtar güncellendi. Kullanıcılar aynı şifrelerle girmeye devam eder.');
+    } catch (err) { S.gh.token = prev; fail(err); }
   });
 
   /* ---------- Videolar ---------- */

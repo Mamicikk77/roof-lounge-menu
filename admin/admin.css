@@ -189,3 +189,7 @@ h1 { font-family: var(--serif); font-weight: 500; font-size: 34px; line-height: 
 .vcard .vlabel b { font-family: var(--serif); font-weight: 500; font-size: 20px; }
 .vcard .busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.7); font-weight: 700; color: var(--gold-2); text-align: center; padding: 10px; }
 .publish-bar { background: #2a2116 !important; border-color: #4a3a22 !important; color: var(--gold-2) !important; }
+
+.mode-switch { display: block; margin: 14px auto 0; background: none; border: 0; color: var(--muted); font-size: 12.5px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.mode-switch:hover { color: var(--gold-2); }
+.urow .pill { margin-left: 6px; }
